@@ -1,11 +1,12 @@
 import * as T from 'three';
 import {scene,clock,sky,drift,ground,terrain,obstacles} from './garden.js';
-import {scenery,turnMill,meadow} from './landscape.js';
+import {scenery,swayTrees,meadow} from './landscape.js';
+import {buildMill,turnMill,doorAction,toggleDoor,collideMill} from './mill.js';
 import {wildlife,animateFriends,pet} from './friends.js';
 import {play,volume} from './piano.js';
 
 const $=selector=>document.querySelector(selector);
-const canvas=$('#world'), dialog=$('dialog'), hint=$('#hint'), petButton=$('#pet');
+const canvas=$('#world'), dialog=$('dialog'), hint=$('#hint'), actionButton=$('#action');
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
 const camera=new T.PerspectiveCamera(59,1,.045,230);
 camera.rotation.order='YXZ';
@@ -18,7 +19,7 @@ function resize(){
 }
 resize();
 window.addEventListener('resize',()=>{resize();if(!moved)reset();});
-sky();scenery();meadow();terrain();wildlife();
+sky();buildMill();scenery();meadow();terrain();wildlife();
 
 let yaw,pitch,jump,vertical,bob,walk,nearest,moved;
 const stick=new T.Vector2(),keys=new Set(),velocity=new T.Vector2();
@@ -32,7 +33,7 @@ reset();
 const touch=matchMedia('(pointer: coarse)').matches;
 if(touch){
   document.body.classList.add('touch');
-  $('#help').textContent='Laufe mit dem Steuerkreis links und wische zum Umsehen. Tippe rechts auf den Pfeil zum Springen. Komm den Tieren näher, um sie zu streicheln.';
+  $('#help').textContent='Laufe mit dem Steuerkreis links und wische zum Umsehen. Tippe rechts auf den Pfeil zum Springen. In der Nähe von Tieren oder der Mühlentür erscheint eine Aktion.';
 }
 let music=true;
 const musicButton=$('#music'),slider=$('#volume');
@@ -65,7 +66,11 @@ function input(){
 }
 function leap(){if(jump===0)vertical=4.6;}
 $('#jump').onpointerdown=()=>{input();leap();};
-petButton.onclick=()=>{input();pet(nearest,clock.value);};
+function interact() {
+  if(doorAction(camera.position))toggleDoor();
+  else pet(nearest,clock.value);
+}
+actionButton.onclick=()=>{input();interact();};
 window.addEventListener('keydown',e=>{
   if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Escape' && !document.pointerLockElement){
@@ -78,7 +83,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   input();keys.add(e.code);
   if(e.code==='Space') leap();
-  if(e.code==='KeyE')pet(nearest,clock.value);
+  if(e.code==='KeyE')interact();
 });
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{keys.clear();stick.set(0,0);drag=null;};
@@ -90,7 +95,7 @@ function look(x,y,factor=1) {
 }
 canvas.onpointerdown=e=>{
   input();
-  if(document.pointerLockElement){pet(nearest,clock.value);return;}
+  if(document.pointerLockElement){interact();return;}
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
 };
@@ -104,7 +109,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   if(!drag.moved){
-    if(nearest)pet(nearest,clock.value);
+    if(!actionButton.hidden)interact();
     else if(e.pointerType==='mouse')canvas.requestPointerLock?.()?.catch(()=>{});
   }
   drag=null;
@@ -137,11 +142,12 @@ function move(dt) {
   }
   const radius=Math.hypot(p.x,p.z);
   if(radius>30){p.x*=30/radius;p.z*=30/radius;}
+  const floor=collideMill(p);
   vertical-=dt*12.3;jump=Math.max(0,jump+vertical*dt);
   if(!jump)vertical=0;
   walk+=dt*velocity.length()*2.92;
   bob+=(Math.sin(walk)*velocity.length()*.011-bob)*(1-Math.exp(-dt*17));
-  p.y=ground(p.x,p.z)+1.55+jump+bob;
+  p.y=ground(p.x,p.z)+floor+1.55+jump+bob;
   camera.rotation.set(pitch,yaw,0);
   camera.updateMatrixWorld();
 }
@@ -150,9 +156,11 @@ function frame(now){
   const dt=Math.min(.075,(now-last)*.001);last=now;
   if(!dialog.open){
     clock.value+=dt;
-    move(dt);drift(dt);turnMill(dt);
+    move(dt);drift(dt);turnMill(dt);swayTrees(clock.value);
     nearest=animateFriends(clock.value,camera);
-    petButton.hidden=!nearest;
+    const action=doorAction(camera.position)||(nearest?'Streicheln':'');
+    actionButton.hidden=!action;
+    if(actionButton.lastElementChild.textContent!==action)actionButton.lastElementChild.textContent=action;
     renderer.render(scene,camera);
   }
   requestAnimationFrame(frame);

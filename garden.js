@@ -41,6 +41,7 @@ export function material(tint = 0xffffff, wind = 0, painted = false) {
   if (!materials.has(key)) materials.set(key, new T.ShaderMaterial({
     uniforms: { tint:{value:rgb(tint)}, time:clock, wind:{value:wind} },
     vertexColors: painted,
+    side: painted ? T.DoubleSide : T.FrontSide,
     vertexShader: `
       uniform vec3 tint;
       uniform float wind, time;
@@ -95,7 +96,7 @@ export function scatter(geo, color,x,y,z,sx,sy=sx,sz=sx,rz=0,ry=0,rx=0) {
   // Spatial batches let the frustum cull whole patches behind the player.
   if (!batches.has(geo)) batches.set(geo, new Map());
   const cells=batches.get(geo);
-  const cell=Math.floor(x/10)+128*Math.floor(z/10);
+  const cell=Math.round(x/10)+128*Math.round(z/10);
   if(!cells.has(cell))cells.set(cell,[]);
   dummy.position.set(x,y,z);
   dummy.rotation.set(rx,ry,rz,'YXZ');
@@ -103,21 +104,29 @@ export function scatter(geo, color,x,y,z,sx,sy=sx,sz=sx,rz=0,ry=0,rx=0) {
   dummy.updateMatrix();
   cells.get(cell).push([dummy.matrix.clone(),rgb(color)]);
 }
-export function flush(wind=0) {
+export function flush(wind=0,parent=scene) {
   for(const [geo,cells] of batches) for(const instances of cells.values()) {
     const m = new T.InstancedMesh(geo,material(0xffffff,geo===puff?.021:wind,!!geo.attributes.color),instances.length);
     instances.forEach(([pose,col],i) => {m.setMatrixAt(i,pose); m.setColorAt(i,col);});
-    scene.add(m);
+    parent.add(m);
   }
   batches.clear();
 }
 
 const bump = (x,z,w) => Math.exp(-(x*x+z*z)/(w*w));
-export function ground(x,z) {
+function hillside(x,z) {
   const far = 1-bump(x,z,13);
   return 2.55*bump(x-6,z+28,8) + 1.65*bump(x+13,z+17,8) +
     1.1*bump(x-15,z+12,6) + far*(.86*Math.sin(x*.21+z*.09)*Math.cos(z*.25)+
     .65*Math.sin(z*.28)+.34*Math.cos(x*.41+z*.23)) + .08*Math.sin(.7*x+.35*z);
+}
+export const millSite = new T.Vector3(5,hillside(5,-27),-27);
+export function distanceToMill(x,z) {
+  return Math.hypot(x-millSite.x,z-millSite.z);
+}
+export function ground(x,z) {
+  const blend=T.MathUtils.smoothstep(distanceToMill(x,z),2.65,4.8);
+  return T.MathUtils.lerp(millSite.y,hillside(x,z),blend);
 }
 export function path(z) {
   return 2.65*Math.sin(-z*.345-1.84)*(1-Math.exp(-z*z/55)) + 4.2*bump(0,z+33,8) - .76*bump(0,z-2.25,1.4);

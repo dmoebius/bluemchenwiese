@@ -23,14 +23,14 @@ button:active { transform: translateY(2px); }
 nav button, #jump { width: 50px; height: 50px; }
 svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 [aria-pressed=true] #mute { display:none; }
-#hint, #pet { position: fixed; bottom: 32px; left: 50%; translate: -50% 0; border-radius: 40px; padding: 13px 6px; }
+#hint, #action { position: fixed; bottom: 32px; left: 50%; translate: -50% 0; border-radius: 40px; padding: 13px 6px; }
 #hint { display:flex; transition: opacity .5s; pointer-events: none; background:#fffdefed; border-color:#ffffffd9; }
 #hint span { display: flex; align-items:center; padding: 0 20px; white-space: nowrap; }
 #hint span+span { border-left: 2px solid #39573429; }
 #hint svg { height: 25px; stroke-width: 2.2; margin-right: 6px; }
 kbd { display:inline-grid; place-items:center; padding: 0 5px; min-width: 25px; height: 25px; font: inherit; font-size: 14px; background: #fffef8; border: 1.5px solid #91a186; box-shadow: 0 1.5px 0 #91a186; border-radius: 6px; margin: -1px 3px 1px 0; }
 kbd:last-of-type { margin-right: 9px; }
-#pet { padding: 12px 20px; }
+#action { padding: 12px 20px; white-space: nowrap; }
 #joystick, #jump, .touch kbd, .touch #hint { display: none; }
 .touch #joystick, .touch #jump { display: grid; place-items: center; position: fixed; bottom: 32px; touch-action: none; }
 #joystick { left: 26px; width: 112px; height:112px; border-radius:100%; border:3px solid #fffdf5c4; background:#ffffee44; }
@@ -52,4 +52,4 @@ form button { border: none; background:#f4edd2; height:44px; }
   svg { width:21px; }
   #hint { scale:.8; bottom:16px; } #hint span { padding:0 9px; }
 }
-@media(max-width:490px) { #hint span:last-child {display:none;} #hint {scale:.74;} .touch #pet { bottom:150px; } }
+@media(max-width:490px) { #hint span:last-child {display:none;} #hint {scale:.74;} .touch #action { bottom:150px; } }

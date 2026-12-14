@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <canvas id="world" aria-label="Blütenwiese – mit WASD oder Pfeiltasten laufen, mit der Maus umsehen, mit Leertaste springen und mit E Tiere streicheln."></canvas>
+  <canvas id="world" aria-label="Blütenwiese – mit WASD oder Pfeiltasten laufen, mit der Maus umsehen, mit Leertaste springen und mit E Tiere streicheln oder die Mühlentür öffnen."></canvas>
   <h1><img src="/flower.svg" alt=""><span>Blütenwiese</span></h1>
   <nav aria-label="Spieloptionen">
     <button id="music" title="Musik ausschalten" aria-pressed="true" aria-label="Musik">
@@ -25,13 +25,13 @@
   </div>
   <div id="joystick"><div></div></div>
   <button id="jump" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="m5 11 7-7 7 7M12 4v16"/></svg></button>
-  <button id="pet" hidden><kbd>E</kbd> Streicheln</button>
+  <button id="action" hidden><kbd>E</kbd><span></span></button>
   <dialog aria-labelledby="caption">
     <form method="dialog">
       <h2 id="caption">Einstellungen</h2>
       <label>Musiklautstärke <input id="volume" type="range" min="0" max="100" value="40"></label>
       <label>Empfindlichkeit <input id="speed" type="range" min="20" max="180" value="85"></label>
-      <p id="help">Mit WASD oder Pfeiltasten läufst du. Ziehe mit der Maus oder klicke für freie Sicht. Esc gibt die Maus frei. Springe mit der Leertaste und streichle Tiere in deiner Nähe mit E.</p>
+      <p id="help">Mit WASD oder Pfeiltasten läufst du. Ziehe mit der Maus oder klicke für freie Sicht. Esc gibt die Maus frei. Springe mit der Leertaste. Mit E streichelst du Tiere und öffnest oder schließt die Mühlentür.</p>
       <button id="reset" type="button">Zum Startpunkt</button>
       <button id="back">Weiterspielen</button>
     </form>
