@@ -19,4 +19,4 @@ Mit **Esc** gibst du die Maus frei. Über das Zahnrad stellst du Lautstärke und
 | --- | --- | ---: | ---: |
 | v1 | Initiale Version: Welt, Tiere, Mühle und Spielmechanik | 13,2 min | $2,84 |
 | v2 | Mehr Animationen, Hände und Streicheln | 7,5 min | $2,80 |
-| v3 | Finales Spiel | 49 min | $15,30 |
+| v3 | Finales Spiel | 49 min | $20,5 |
