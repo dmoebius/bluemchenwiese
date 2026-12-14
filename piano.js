@@ -11,11 +11,17 @@ const bars=[
   [41,48,55,60, 69,72,79], [45,52,60,64, 76,72,69],
   [43,50,57,62, 74,71,67], [43,50,59,65, 69,67,0]
 ];
-let audio,master,samples,next=0,bar=0,level=.4;
+let audio,master,samples,timer,ended=false,next=0,bar=0,level=.4;
+
+export function endPiano() {
+  ended=true;
+  clearInterval(timer);
+  volume(0);
+}
 
 export function volume(value) {
-  level=value;
-  if(master)master.gain.setTargetAtTime(value*.49,audio.currentTime,.13);
+  level=ended?0:value;
+  if(master)master.gain.setTargetAtTime(level*.49,audio.currentTime,ended ? .015 : .13);
 }
 function note(pitch,when,gain,length) {
   if(!pitch)return;
@@ -58,5 +64,5 @@ export async function playPiano(context) {
     const res=await fetch(window.pianoSamples?.[name] ?? `${import.meta.env.BASE_URL}piano/${name}.mp3`);
     return audio.decodeAudioData(await res.arrayBuffer());
   }));
-  schedule();setInterval(schedule,180);
+  if(!ended){schedule();timer=setInterval(schedule,180);}
 }

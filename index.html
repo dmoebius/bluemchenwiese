@@ -4,13 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#7bcef8">
-  <title>Blütenwiese · Ein kleiner Spaziergang</title>
+  <title>Blümchenwiese · Ein kleiner Spaziergang</title>
   <link rel="icon" href="/flower.svg">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <canvas id="world" aria-label="Blütenwiese – mit WASD oder Pfeiltasten laufen, mit der Maus umsehen, mit Leertaste springen und mit E Tiere streicheln oder die Mühlentür öffnen."></canvas>
-  <h1><img src="/flower.svg" alt=""><span>Blütenwiese</span></h1>
+  <canvas id="world" aria-label="Blümchenwiese – mit WASD oder Pfeiltasten laufen, mit der Maus umsehen, mit Leertaste springen und mit E Tiere streicheln oder die Mühlentür öffnen."></canvas>
+  <h1><img src="/flower.svg" alt=""><span>Blümchenwiese</span></h1>
+  <aside id="ledger" hidden aria-live="polite">
+    <div>Umsatz Blümchenwiese AG</div>
+    <strong></strong><small></small>
+  </aside>
   <nav aria-label="Spieloptionen">
     <button id="music" title="Musik ausschalten" aria-pressed="true" aria-label="Musik">
       <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.7a2 2 0 0 1 1.6-2L19.4 2A1.45 1.45 0 0 1 21 3.5v12.7c0 4.3-7.7 5.6-7.7 1.3 0-2 2.4-3.6 5.1-3V8l-7.8 1.4v9c0 4.3-7.8 5.7-7.8 1.2 0-2.1 2.5-3.6 5.2-3z"/><path id="mute" d="m3 3 18 18" stroke-width="3"/></svg>
@@ -36,6 +40,9 @@
       <button id="reset" type="button">Zum Startpunkt</button>
       <button id="back">Weiterspielen</button>
     </form>
+  </dialog>
+  <dialog id="ending" aria-labelledby="end-title">
+    <h2 id="end-title">Game Over</h2>
   </dialog>
   <script type="module" src="/main.js"></script>
 </body>

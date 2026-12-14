@@ -1,9 +1,19 @@
-import {playPiano} from './piano.js';
+import {playPiano,endPiano} from './piano.js';
+import idleSound from './saw-idle.mp3?inline';
+import cutSound from './saw-cut.mp3?inline';
 import doorOpen from './door-open.mp3?inline';
 import doorClose from './door-close.mp3?inline';
 
 let audio,effects,birds,level=.4,indoors=false;
-let doorSounds;
+let doorSounds,motorSounds,idle,idleGain,rev,nextBird=0;
+let running=false,hasCut=false;
+function birdLevel() {
+  return (indoors ? .22 : 1)*(hasCut ? 1.4 : 1);
+}
+async function decode(url) {
+  const response=await fetch(url);
+  return audio.decodeAudioData(await response.arrayBuffer());
+}
 const random=(min,max)=>min+Math.random()*(max-min);
 
 export function play() {
@@ -16,22 +26,20 @@ export function play() {
   effects.gain.value=level;
   effects.connect(audio.destination);
   birds=audio.createGain();
-  birds.gain.value=indoors ? .22 : 1;
+  birds.gain.value=birdLevel();
   birds.connect(effects);
-  doorSounds=Promise.all([doorOpen,doorClose].map(async url=>{
-    const response=await fetch(url);
-    return audio.decodeAudioData(await response.arrayBuffer());
-  }));
+  doorSounds=Promise.all([doorOpen,doorClose].map(decode));
+  motorSounds=Promise.all([idleSound,cutSound].map(decode));
   playPiano(audio);
-  let next=audio.currentTime+.7;
+  nextBird=audio.currentTime+.7;
   setInterval(()=>{
-    if(audio.state!=='running'||audio.currentTime<next-.25)return;
-    const start=Math.max(next,audio.currentTime+.05),pan=random(-.8,.8);
+    if(running||audio.state!=='running'||audio.currentTime<nextBird-.25)return;
+    const start=Math.max(nextBird,audio.currentTime+.05),pan=random(-.8,.8);
     if(level>0) {
       song(start,pan);
       if(Math.random()<.45)song(start+random(1.1,1.9),-pan,.56);
     }
-    next=start+random(4,9);
+    nextBird=start+random(4,9);
   },180);
 }
 
@@ -43,7 +51,42 @@ export function effectsVolume(value) {
 export function insideMill(inside) {
   if(indoors===inside)return;
   indoors=inside;
-  if(birds)birds.gain.setTargetAtTime(inside ? .22 : 1,audio.currentTime,.18);
+  if(birds&&!running)birds.gain.setTargetAtTime(birdLevel(),audio.currentTime,.18);
+}
+
+export async function engine(on) {
+  running=on;
+  const now=audio.currentTime;
+  birds.gain.setTargetAtTime(on ? 0 : birdLevel(),now,.02);
+  if(!on) {
+    nextBird=now+.51;
+    if(idle) {
+      idleGain.gain.cancelScheduledValues(now);
+      idleGain.gain.linearRampToValueAtTime(0,now+.31);
+      idle.playbackRate.exponentialRampToValueAtTime(.25,now+.31);
+      idle.stop(now+.32);idle=null;
+    }
+    if(rev){rev.stop();rev=null;}
+    return;
+  }
+  endPiano();
+  const [loop]=await motorSounds;
+  if(!running||idle)return;
+  idle=audio.createBufferSource();idle.buffer=loop;idle.loop=true;
+  idleGain=audio.createGain();idleGain.gain.value=.79;
+  idle.connect(idleGain).connect(effects);idle.start();
+}
+
+export async function cuttingSound() {
+  hasCut=true;
+  const [,sound]=await motorSounds;
+  if(!running)return;
+  rev=audio.createBufferSource();rev.buffer=sound;
+  rev.playbackRate.value=random(.96,1.04);
+  const now=audio.currentTime;
+  idleGain.gain.setTargetAtTime(.12,now,.04);
+  idleGain.gain.setTargetAtTime(.79,now+1.32,.1);
+  rev.connect(effects);rev.start();
 }
 
 // Each phrase is a series of short whistles: offset, length, start, peak, end (Hz).

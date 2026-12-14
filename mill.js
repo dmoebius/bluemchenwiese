@@ -9,7 +9,7 @@ root.rotation.y=-.44;
 const hinge=group(root,-opening,0,doorZ);
 const knobs=[];
 const sails=group(root,0,5.72,2.16);
-const stool=group(root,.29,.07,-.65);
+export const stool=group(root,.29,.07,-.65);
 let open=false, angle=0, direction=1;
 const swingDuration=1/2.1;
 
@@ -129,6 +129,12 @@ export function doorAction(position) {
   const {x,z}=root.worldToLocal(local.copy(position));
   if(Math.abs(x)>1.27 || Math.hypot(x,z-doorZ)>2.35)return '';
   return open?'Tür schließen':'Tür öffnen';
+}
+export function facingDoor(camera) {
+  const p=root.worldToLocal(local.copy(camera.position));
+  if(Math.abs(p.z-doorZ)<.34)return true;
+  const dir=camera.getWorldDirection(new T.Vector3()).applyQuaternion(root.quaternion.clone().invert());
+  return dir.z*(doorZ-p.z)-dir.x*p.x>.35*Math.hypot(p.x,doorZ-p.z);
 }
 export function toggleDoor(position) {
   // Swing away from the player, including when they stand against the door.

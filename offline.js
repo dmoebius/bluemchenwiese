@@ -9,7 +9,7 @@ for (const file of readdirSync('dist/piano')) {
 }
 const licenses = ['three', '@fontsource/nunito', '@fontsource/lilita-one']
   .map(pkg => `${pkg}\n${readFileSync(`node_modules/${pkg}/LICENSE`, 'utf8')}`);
-licenses.push(text('piano/credits.txt'),text('door-credits.txt'));
+licenses.push(text('piano/credits.txt'),text('door-credits.txt'),text('motor-credits.txt'));
 const html = text('index.html')
   .replaceAll('./flower.svg', embed('flower.svg','image/svg+xml'))
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/, (_, file) => {
@@ -20,4 +20,4 @@ const html = text('index.html')
   .replace(/<script type="module"[^>]*src="([^"]+)"><\/script>/, (_, file) =>
     `<script type="module">window.pianoSamples=${JSON.stringify(samples)};\n${text(file).replaceAll('</script', '<\\/script')}</script>`)
   .replace('</html>', () => `<!--\n${licenses.join('\n\n')}\n-->\n</html>`);
-writeFileSync('dist/Blütenwiese.html', html);
+writeFileSync('dist/Blümchenwiese.html', html);

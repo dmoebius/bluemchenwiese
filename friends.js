@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {scene, group, ball, ground, range, pick, tau, shape, puff, obstacles} from './garden.js';
+import {recordPet} from './ledger.js';
 
-const animals=[], butterflies=[], hearts=[];
+export const animals=[];
+const butterflies=[], hearts=[];
 const cocoa=0x46282a, cream=0xfff6e7,rose=0xff939b;
 const shadePlane=new T.PlaneGeometry(2,2).rotateX(-Math.PI/2);
 const shade=new T.ShaderMaterial({
@@ -84,7 +86,7 @@ function animal(bunny,x,z,size,angle,hero=false) {
     ball(head,wool,.009,.498,-.012,.28,.211,.25);
   }
   const obstacle=[x,z,radius+.4];obstacles.push(obstacle);
-  animals.push({root,obj,body,head,eyes,ears,bunny,hero,angle,size,phase:range(0,tau),
+  animals.push({root,obj,body,head,eyes,ears,bunny,hero,angle,size,kind:bunny?'Häschen':'Schaf',phase:range(0,tau),
     blink:range(2,6),happy:-5,x,z,obstacle});
 }
 
@@ -127,6 +129,7 @@ heartShape.bezierCurveTo(.66,1.6,2,.45,0,-1);
 const heartGeometry=new T.ShapeGeometry(heartShape);
 export function pet(animal,t) {
   if(!animal||t-animal.happy<1.2)return;
+  recordPet();
   animal.happy=t;
   for(let i=-1;i<=1;i++) {
     const {x,y,z}=animal.root.position;
@@ -135,13 +138,25 @@ export function pet(animal,t) {
   }
 }
 const view=new T.Vector3();
-export function animateFriends(t,camera) {
+export function animateFriends(t,camera,motorRunning,dt) {
   let closest=null,minDistance=2.55;
   for(const a of animals) {
+    if(a.fallen)continue;
     const {root,obj,head,body,phase,bunny,hero}=a;
     const tick=t+phase;
+    const cycle=tick%6.8;
+    if(!hero&&bunny) {
+      const step=Math.floor(tick/6.8)+(1-Math.cos(Math.min(1,cycle/.52)*Math.PI))*.5;
+      root.position.x=a.obstacle[0]=a.x+.67*Math.cos(step*1.57);
+      root.position.z=a.obstacle[1]=a.z+.67*Math.sin(step*1.57);
+      root.position.y=ground(a.obstacle[0],a.obstacle[1]);
+    }
     const dx=camera.position.x-root.position.x,dz=camera.position.z-root.position.z;
     const d=Math.hypot(dx,dz);
+    const bearing=Math.atan2(dx,dz);
+    // Turn by the shortest arc, including across the ±π boundary.
+    const turn=(motorRunning?bearing:a.angle)-obj.rotation.y;
+    obj.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*9));
     if(d>28){ root.visible=false;continue; }
     root.visible=true;
     if(d<minDistance) {
@@ -149,20 +164,15 @@ export function animateFriends(t,camera) {
       if(Math.abs(view.x)<1.05 && Math.abs(view.y)<1.3 && view.z<1) {closest=a; minDistance=d;}
     }
     const happy=t-a.happy<1.55;
-    const cycle=(tick%6.8),hop=bunny&&cycle<.52?Math.sin(cycle*6.04):0;
+    const hop=bunny&&cycle<.52?Math.sin(cycle*6.04):0;
     body.position.y=.012*Math.sin(tick*2.65)+.18*hop;
     body.scale.y=1+.017*Math.sin(tick*2.53)+.042*hop;
-    if(!hero&&bunny) {
-      const step=Math.floor(tick/6.8)+(1-Math.cos(Math.min(1,cycle/.52)*Math.PI))*.5;
-      root.position.x=a.obstacle[0]=a.x+.67*Math.cos(step*1.57);
-      root.position.z=a.obstacle[1]=a.z+.67*Math.sin(step*1.57);
-      root.position.y=ground(a.obstacle[0],a.obstacle[1]);
-    }
-    const target=Math.atan2(dx,dz)-a.angle;
-    head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(target),Math.cos(target)),-.8,.8)*T.MathUtils.smoothstep(9-d,0,6)+.07*Math.sin(tick*1.4);
+    const target=bearing-obj.rotation.y;
+    const attention=motorRunning?1:T.MathUtils.smoothstep(9-d,0,6);
+    head.rotation.y=T.MathUtils.clamp(Math.atan2(Math.sin(target),Math.cos(target)),-.8,.8)*attention+.07*Math.sin(tick*1.4);
     head.rotation.z=.076*Math.sin(tick*1.55)+(happy?.2*Math.sin(10*t):0);
     head.rotation.x=-.12+.047*Math.cos(tick*1.3)+(d<2?-.21:0);
-    if(!hero&&!bunny&&d>4)head.rotation.x+=.84*Math.max(0,Math.sin(.79*tick));
+    if(!motorRunning&&!hero&&!bunny&&d>4)head.rotation.x+=.84*Math.max(0,Math.sin(.79*tick));
     if(t>a.blink+.15)a.blink=t+range(2.8,6.5);
     for(let i=0;i<2;i++) {
       const side=i===0?-1:1;

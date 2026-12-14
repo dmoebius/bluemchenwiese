@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {scene, scatter, group, box, pole, puff, ground, lane, path, random, range, pick, tau, flush, shadow, obstacles, distanceToMill} from './garden.js';
+import {scene, scatter, group, shape, box, pole, puff, ground, lane, path, random, range, pick, tau, flush, shadow, obstacles, distanceToMill} from './garden.js';
 
 function bush(x,z,s) {
   const y=ground(x,z);
@@ -16,7 +16,7 @@ function bush(x,z,s) {
   }
 }
 
-const trees=[];
+export const trees=[];
 const leafGeometry=new T.SphereGeometry(1,6,4);
 const smile=new T.TubeGeometry(new T.CatmullRomCurve3([
   new T.Vector3(-.19,1.11,.456),new T.Vector3(0,1.012,.499),new T.Vector3(.19,1.11,.456)
@@ -25,7 +25,7 @@ const twig=new T.CylinderGeometry(.057,.1,.28,9);
 
 function tree(x,z,s,pink=false) {
   const y=ground(x,z);
-  obstacles.push([x,z,s*.5]);
+  const obstacle=[x,z,s*.5];obstacles.push(obstacle);
   shadow(x+s*.9,z-.65*s,2.8*s,1.68*s,.44,-.28);
   shadow(x,z,s,.6*s,.5);
   // Work in tree-local coordinates so the entire face sways with the trunk.
@@ -33,16 +33,22 @@ function tree(x,z,s,pink=false) {
   root.scale.setScalar(s);
   root.rotation.order='YXZ';
   root.rotation.y=Math.atan2(-x,-z);
-  trees.push(root);
-  scatter(pole,0xbb7243,0,1.24,0,.5,2.9,.5);
+  const stump=group(scene,x,y,z);
+  stump.scale.setScalar(s);stump.rotation.y=root.rotation.y;
+  for(const side of [-1,1])scatter(puff,0x99552f,.42*side,.08,0,.18,.5,.2,-side*.65);
+  flush(0,stump);
+  // The standing trunk is one continuous mesh, from below ground to the crown.
+  const trunk=shape(root,pole,0xbb7243,0,1.24,0,.5,2.9,.5);
+  const face=group(root);
+  trees.push({root,stump,trunk,face,obstacle,size:s,kind:'Baum'});
   for(const side of [-1,1]) {
-    scatter(pole,0xad6337,.58*side,1.93,0,.18,1.96,.18,-side*.74);
-    scatter(puff,0x99552f,.42*side,.08,0,.18,.5,.2,-side*.65);
     scatter(puff,0x321d25,.215*side,1.415,.444,.094,.124,.065,0,.47*side);
     scatter(leafGeometry,0xfffdf4,.219*side-.018,1.46,.498,.032);
     scatter(puff,0xff937c,.313*side,1.245,.367,.08,.04,.03,0,.7*side);
   }
   scatter(smile,0x391d21,0,0,0,1);
+  flush(0,face);
+  for(const side of [-1,1])scatter(pole,0xad6337,.58*side,1.93,0,.18,1.96,.18,-side*.74);
   scatter(twig,0x844027,0,1.255,.586,1,1,1,0,0,1.23);
   scatter(puff,0xf1b06a,0,1.306,.72,.05,.052,.017,0,0,-.34);
   scatter(puff,0x9bdb43,.065,1.365,.64,.042,.102,.027,-.83);
@@ -63,10 +69,29 @@ function tree(x,z,s,pink=false) {
 }
 
 export function swayTrees(t) {
-  for(const tree of trees) {
+  for(const {root:tree,fallen} of trees) {
+    if(fallen)continue;
     const phase=tree.position.x*.37+tree.position.z*.21;
     tree.rotation.z=.038*Math.sin(t*1.04+phase)+.012*Math.sin(t*1.72+phase);
   }
+}
+
+// Rehome distant scenery inside the playable meadow without consuming any
+// random numbers: the rest of the seeded scene keeps its original layout.
+function plantTree(x,z,s,pink) {
+  if(Math.hypot(x,z)>30 || trees.some(t=>Math.hypot(t.root.position.x-x,t.root.position.z-z)<2.1)) {
+    const start=Math.atan2(z,x);
+    let best=-1;
+    for(let i=0;i<256;i++) {
+      const a=start+i*2.4,r=29-(i%13);
+      const u=r*Math.cos(a),v=r*Math.sin(a);
+      if((v<0&&Math.abs(u)<-v*.94) || lane(u,v)<2 || distanceToMill(u,v)<5)continue;
+      const clearance=Math.min(...obstacles.map(([ox,oz])=>Math.hypot(u-ox,v-oz)));
+      if(clearance>best) {x=u;z=v;best=clearance;}
+      if(best>=3.6)break;
+    }
+  }
+  tree(x,z,s,pink);
 }
 
 function fence(x,z,dx,dz,count) {
@@ -102,7 +127,7 @@ export function scenery() {
   for(let i=0;i<94;i++) {
     const x=range(-39,39),z=range(-39,39);
     if((z<4&&z>-32&&Math.abs(x)<-z*1.1+6)||Math.hypot(x,z)<8||lane(x,z)<2.1)continue;
-    tree(z<-32&&Math.abs(x)<8?x+10:x,z,range(.65,1.48),random()<.15);
+    plantTree(x,z,range(.65,1.48),random()<.15);
   }
   bush(-4.5,-6.45,1.15);bush(-5.2,-6,1.05);bush(-3.55,-6.7,.67);
   bush(4.4,-6.9,1.13);bush(5.5,-7.4,1.4);bush(3.55,-7.2,.75);

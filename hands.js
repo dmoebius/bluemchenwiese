@@ -2,6 +2,7 @@ import * as T from 'three';
 import {scene, group, sphere, clock, material} from './garden.js';
 import {doorAction, nearestKnob, toggleDoor} from './mill.js';
 import {pet} from './friends.js';
+import {carrying,holdSaw} from './saw.js';
 
 // Soft, camera-relative lighting keeps the white gloves readable against the sky.
 const cotton=new T.ShaderMaterial({
@@ -64,6 +65,7 @@ const aim=new T.Camera();
 let gesture=null;
 
 export function resetHands() {gesture=null;}
+export const gesturing=()=>!!gesture;
 
 export function interact(camera,animal) {
   if(gesture)return;
@@ -131,20 +133,21 @@ export function animateHands(camera,walk,speed) {
   const t=clock.value, height=Math.tan(T.MathUtils.degToRad(camera.fov/2));
   const width=height*camera.aspect;
   const portrait=camera.aspect<.88;
-  const spacing=portrait ? .59 : .73-.12*smooth(window.innerWidth,1440,1980);
+  const spacing=portrait ? .31 : .73-.12*smooth(window.innerWidth,1440,1980);
   for(const {hand,side,fingers,thumb,sleeve} of gloves) {
     const swing=side*Math.sin(walk*.5)*speed;
     const lift=side*Math.cos(walk*.5)*speed;
     const depth=.205+.02*swing;
     const reach=gesture && (gesture.animal || side===1)?gesture.reach:0;
     const age=gesture?t-gesture.start:0;
-    const grip=gesture?.knob?reach*smooth(age,.24,.44):0;
+    const grip=carrying()?1:gesture?.knob?reach*smooth(age,.24,.44):0;
     const x=side*(spacing-.072*swing);
-    const y=(portrait ? -.58 : -.822)+.078*swing+.022*lift+.009*Math.sin(t*1.85);
+    const y=(portrait ? -.81 : -.822)+.078*swing+.022*lift+.009*Math.sin(t*1.85);
     hand.position.set(x*width*depth,y*height*depth,-depth).applyMatrix4(camera.matrixWorld);
     hand.quaternion.setFromEuler(rotation.set(-.39+.11*lift,-side*.36,side*(.52-.11*swing),'ZXY'));
     hand.quaternion.premultiply(camera.quaternion);
     let scale=gloveScale*depth*Math.min(height*1.33,width*.99);
+    if(carrying())scale=holdSaw(side,hand);
     if(reach>0) {
       const contactScale=contact(camera,side,age);
       // Interpolate perspective and depth separately to keep the reach smooth.
@@ -163,7 +166,9 @@ export function animateHands(camera,walk,speed) {
     wrist.set(0,-.095,0).multiplyScalar(scale).applyQuaternion(hand.quaternion).add(hand.position);
     // Taper the sleeve in perspective so it never fills the screen on a long reach.
     const shoulderDepth=.15+.22*reach;
-    shoulder.set(side*width*1.24,-height*1.54,-1).multiplyScalar(shoulderDepth).applyMatrix4(camera.matrixWorld);
+    const shoulderX=portrait ? (carrying() ? .56 : 1.36) : 1.24;
+    const shoulderY=portrait ? 1.78 : 1.54;
+    shoulder.set(side*width*shoulderX,-height*shoulderY,-1).multiplyScalar(shoulderDepth).applyMatrix4(camera.matrixWorld);
     const pos=sleeve.geometry.attributes.position;
     const radius=.094*shoulderDepth*Math.min(height,width)/scale;
     for(let i=0;i<=16;i++) {
