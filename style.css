@@ -1,0 +1,55 @@
+@import '@fontsource/lilita-one/latin-400.css';
+@import '@fontsource/nunito/latin-800.css';
+
+* { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+:root { font: 800 16px 'Nunito', sans-serif; color: #34553d; --cream: #fffdef; }
+body { margin: 0; background: #80d0fa; overflow: hidden; }
+#world { position: absolute; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#world:active { cursor: grabbing; }
+h1, nav { position: fixed; display: flex; align-items: center; margin: 0; }
+h1 {
+  top: 23px; left: 23px; color: #fffef0; font: 400 clamp(32px, 3.25vw, 58px)/1 'Lilita One', sans-serif;
+  letter-spacing: -.025em; transform: rotate(-4deg); pointer-events: none;
+  filter: drop-shadow(0 3px 0 #30734c) drop-shadow(0 4px 3px #15504630);
+}
+h1 img { width: 1.56em; margin-right: -.09em; transform: rotate(-12deg); z-index: 1; }
+h1 span { paint-order: stroke fill; -webkit-text-stroke: .135em #337e4d; }
+nav { right: 26px; top: 25px; gap: 13px; }
+button, #hint, dialog { font: inherit; color: inherit; background: var(--cream); border: 2px solid white; box-shadow: 0 3px 0 #e4d9b6, 0 6px 12px #234a392b; }
+button { cursor: pointer; border-radius: 99px; display: inline-flex; align-items: center; justify-content: center; transition: transform .15s; }
+button[hidden] { display:none; }
+button:hover { transform: translateY(-2px); background: white; }
+button:active { transform: translateY(2px); }
+nav button, #jump { width: 50px; height: 50px; }
+svg { width: 26px; height: 26px; stroke: currentColor; stroke-width: 2.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+[aria-pressed=true] #mute { display:none; }
+#hint, #pet { position: fixed; bottom: 32px; left: 50%; translate: -50% 0; border-radius: 40px; padding: 13px 6px; }
+#hint { display:flex; transition: opacity .5s; pointer-events: none; background:#fffdefed; border-color:#ffffffd9; }
+#hint span { display: flex; align-items:center; padding: 0 20px; white-space: nowrap; }
+#hint span+span { border-left: 2px solid #39573429; }
+#hint svg { height: 25px; stroke-width: 2.2; margin-right: 6px; }
+kbd { display:inline-grid; place-items:center; padding: 0 5px; min-width: 25px; height: 25px; font: inherit; font-size: 14px; background: #fffef8; border: 1.5px solid #91a186; box-shadow: 0 1.5px 0 #91a186; border-radius: 6px; margin: -1px 3px 1px 0; }
+kbd:last-of-type { margin-right: 9px; }
+#pet { padding: 12px 20px; }
+#joystick, #jump, .touch kbd, .touch #hint { display: none; }
+.touch #joystick, .touch #jump { display: grid; place-items: center; position: fixed; bottom: 32px; touch-action: none; }
+#joystick { left: 26px; width: 112px; height:112px; border-radius:100%; border:3px solid #fffdf5c4; background:#ffffee44; }
+#joystick div { width:48px; height:48px; border-radius:50%; background:#fffdefdf; box-shadow:0 3px 5px #3250363d; }
+#jump { right: 30px; width: 64px; height: 64px; bottom: 50px; opacity: .9; }
+dialog { border-radius: 30px; padding: 28px; width: min(410px, 92%); }
+dialog::backdrop { background: #143d3952; backdrop-filter: blur(5px); }
+form { display:grid; gap: 16px; }
+h2 { margin: 0 0 5px; font: 400 32px 'Lilita One'; text-align:center; }
+label { display:flex; align-items:center; justify-content:space-between; }
+input { accent-color:#5fa940; width:48%; }
+p { margin:0; font-size:14px; opacity:.8; }
+form button { border: none; background:#f4edd2; height:44px; }
+#back { color:white; background:#59a546; box-shadow: 0 3px #39743c; }
+@media(max-width:760px), (max-height:500px) {
+  h1 { top:14px; left:10px; font-size: clamp(21px, 5.9vw, 33px); }
+  nav { gap:8px; top:15px; right:13px; }
+  nav button { width:36px; height:36px; }
+  svg { width:21px; }
+  #hint { scale:.8; bottom:16px; } #hint span { padding:0 9px; }
+}
+@media(max-width:490px) { #hint span:last-child {display:none;} #hint {scale:.74;} .touch #pet { bottom:150px; } }

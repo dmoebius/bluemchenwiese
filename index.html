@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#7bcef8">
+  <title>Blütenwiese · Ein kleiner Spaziergang</title>
+  <link rel="icon" href="/flower.svg">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <canvas id="world" aria-label="Blütenwiese – mit WASD oder Pfeiltasten laufen, mit der Maus umsehen, mit Leertaste springen und mit E Tiere streicheln."></canvas>
+  <h1><img src="/flower.svg" alt=""><span>Blütenwiese</span></h1>
+  <nav aria-label="Spieloptionen">
+    <button id="music" title="Musik ausschalten" aria-pressed="true" aria-label="Musik">
+      <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M8 5.7a2 2 0 0 1 1.6-2L19.4 2A1.45 1.45 0 0 1 21 3.5v12.7c0 4.3-7.7 5.6-7.7 1.3 0-2 2.4-3.6 5.1-3V8l-7.8 1.4v9c0 4.3-7.8 5.7-7.8 1.2 0-2.1 2.5-3.6 5.2-3z"/><path id="mute" d="m3 3 18 18" stroke-width="3"/></svg>
+    </button>
+    <button id="full" title="Vollbild" aria-label="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V5q0-1 1-1h4m6 0h4q1 0 1 1v4m0 6v4q0 1-1 1h-4m-6 0H5q-1 0-1-1v-4"/></svg></button>
+    <button id="options" title="Einstellungen (Esc)" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1.6" fill-rule="evenodd" d="m10 2-.5 2.2-2.3 1.3-2.2-.6-2.3 3.8 1.7 1.8v3l-1.7 1.8L5 19.1l2.3-.6 2.2 1.3L10 22h4l.5-2.2 2.3-1.3 2.2.6 2.3-3.8-1.7-1.8v-3l1.7-1.8L19 4.9l-2.2.6-2.3-1.3L14 2zm-2.2 10a4.2 4.2 0 1 0 8.4 0 4.2 4.2 0 0 0-8.4 0"/></svg></button>
+  </nav>
+  <div id="hint">
+    <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Laufen</span>
+    <span><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 6v4"/></svg> Umsehen</span>
+    <span><kbd>Leertaste</kbd> Springen</span>
+  </div>
+  <div id="joystick"><div></div></div>
+  <button id="jump" aria-label="Springen"><svg viewBox="0 0 24 24"><path d="m5 11 7-7 7 7M12 4v16"/></svg></button>
+  <button id="pet" hidden><kbd>E</kbd> Streicheln</button>
+  <dialog aria-labelledby="caption">
+    <form method="dialog">
+      <h2 id="caption">Einstellungen</h2>
+      <label>Musiklautstärke <input id="volume" type="range" min="0" max="100" value="40"></label>
+      <label>Empfindlichkeit <input id="speed" type="range" min="20" max="180" value="85"></label>
+      <p id="help">Mit WASD oder Pfeiltasten läufst du. Ziehe mit der Maus oder klicke für freie Sicht. Esc gibt die Maus frei. Springe mit der Leertaste und streichle Tiere in deiner Nähe mit E.</p>
+      <button id="reset" type="button">Zum Startpunkt</button>
+      <button id="back">Weiterspielen</button>
+    </form>
+  </dialog>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>

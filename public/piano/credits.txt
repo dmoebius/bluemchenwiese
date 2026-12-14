@@ -1,0 +1,4 @@
+Salamander Grand Piano by Alexander Holm, licensed CC BY 3.0
+https://creativecommons.org/licenses/by/3.0/
+https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html
+MP3 samples from https://tonejs.github.io/audio/salamander/ (subset, unchanged).
