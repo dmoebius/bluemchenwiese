@@ -9,7 +9,7 @@ for (const file of readdirSync('dist/piano')) {
 }
 const licenses = ['three', '@fontsource/nunito', '@fontsource/lilita-one']
   .map(pkg => `${pkg}\n${readFileSync(`node_modules/${pkg}/LICENSE`, 'utf8')}`);
-licenses.push(text('piano/credits.txt'));
+licenses.push(text('piano/credits.txt'),text('door-credits.txt'));
 const html = text('index.html')
   .replaceAll('./flower.svg', embed('flower.svg','image/svg+xml'))
   .replace(/<link rel="stylesheet"[^>]*href="([^"]+)"[^>]*>/, (_, file) => {

@@ -41,9 +41,8 @@ function schedule() {
   if(bar%5!==1)note(c,next+beat*4,.52,1.4);
   next+=6*beat;bar++;
 }
-export async function play() {
-  if(audio){if(audio.state==='suspended')audio.resume();return;}
-  audio=new AudioContext();
+export async function playPiano(context) {
+  audio=context;
   master=audio.createGain();master.gain.value=.49*level;
   const filter=audio.createBiquadFilter();filter.frequency.value=2200;
   master.connect(filter).connect(audio.destination);
@@ -61,7 +60,3 @@ export async function play() {
   }));
   schedule();setInterval(schedule,180);
 }
-document.addEventListener('visibilitychange',()=>{
-  if(!audio)return;
-  if(document.hidden)audio.suspend();else audio.resume();
-});

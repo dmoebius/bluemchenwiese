@@ -1,9 +1,11 @@
 import * as T from 'three';
 import {scene,clock,sky,drift,ground,terrain,obstacles} from './garden.js';
 import {scenery,swayTrees,meadow} from './landscape.js';
-import {buildMill,turnMill,doorAction,toggleDoor,collideMill} from './mill.js';
-import {wildlife,animateFriends,pet} from './friends.js';
-import {play,volume} from './piano.js';
+import {buildMill,turnMill,doorAction,collideMill} from './mill.js';
+import {wildlife,animateFriends} from './friends.js';
+import {animateHands,interact,resetHands,updateGesture} from './hands.js';
+import {volume} from './piano.js';
+import {play,effectsVolume} from './audio.js';
 
 const $=selector=>document.querySelector(selector);
 const canvas=$('#world'), dialog=$('dialog'), hint=$('#hint'), actionButton=$('#action');
@@ -24,6 +26,7 @@ sky();buildMill();scenery();meadow();terrain();wildlife();
 let yaw,pitch,jump,vertical,bob,walk,nearest,moved;
 const stick=new T.Vector2(),keys=new Set(),velocity=new T.Vector2();
 function reset() {
+  resetHands();
   yaw=0;pitch=camera.aspect<.85?-.07:-.12;jump=vertical=bob=walk=0;
   camera.position.set(0,1.55,Math.max(.34,3.46/camera.aspect-4.18));
   velocity.set(0,0);
@@ -49,6 +52,7 @@ musicButton.onclick=()=>{
   setMusic(!music);
 };
 slider.oninput=()=>setMusic(+slider.value>0);
+$('#effects').oninput=e=>{effectsVolume(e.target.value/100);play();};
 const full=$('#full');
 if(!document.fullscreenEnabled)full.hidden=true;
 full.onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
@@ -62,15 +66,11 @@ $('#reset').onclick=()=>{reset();dialog.close();};
 dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
 function input(){
   if(!moved){hint.style.opacity=0;moved=true;}
-  if(music)play();
+  play();
 }
 function leap(){if(jump===0)vertical=4.6;}
 $('#jump').onpointerdown=()=>{input();leap();};
-function interact() {
-  if(doorAction(camera.position))toggleDoor();
-  else pet(nearest,clock.value);
-}
-actionButton.onclick=()=>{input();interact();};
+actionButton.onclick=()=>{input();interact(camera,nearest);};
 window.addEventListener('keydown',e=>{
   if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.code==='Escape' && !document.pointerLockElement){
@@ -83,7 +83,7 @@ window.addEventListener('keydown',e=>{
   if(e.repeat)return;
   input();keys.add(e.code);
   if(e.code==='Space') leap();
-  if(e.code==='KeyE')interact();
+  if(e.code==='KeyE')interact(camera,nearest);
 });
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{keys.clear();stick.set(0,0);drag=null;};
@@ -95,7 +95,7 @@ function look(x,y,factor=1) {
 }
 canvas.onpointerdown=e=>{
   input();
-  if(document.pointerLockElement){interact();return;}
+  if(document.pointerLockElement){interact(camera,nearest);return;}
   canvas.setPointerCapture(e.pointerId);
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:false};
 };
@@ -109,7 +109,7 @@ canvas.onpointermove=e=>{
 canvas.onpointerup=e=>{
   if(!drag||drag.id!==e.pointerId)return;
   if(!drag.moved){
-    if(!actionButton.hidden)interact();
+    if(!actionButton.hidden)interact(camera,nearest);
     else if(e.pointerType==='mouse')canvas.requestPointerLock?.()?.catch(()=>{});
   }
   drag=null;
@@ -157,7 +157,9 @@ function frame(now){
   if(!dialog.open){
     clock.value+=dt;
     move(dt);drift(dt);turnMill(dt);swayTrees(clock.value);
+    updateGesture(camera);
     nearest=animateFriends(clock.value,camera);
+    animateHands(camera,walk,velocity.length()/3.15);
     const action=doorAction(camera.position)||(nearest?'Streicheln':'');
     actionButton.hidden=!action;
     if(actionButton.lastElementChild.textContent!==action)actionButton.lastElementChild.textContent=action;

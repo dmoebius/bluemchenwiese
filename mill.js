@@ -1,14 +1,17 @@
 import * as T from 'three';
 import {scene, millSite, group, shape, ball, box, pole, shadow} from './garden.js';
+import {insideMill,squeak} from './audio.js';
 
 const wood=0x87462a, plaster=0xffefc9;
 const radius=1.95, opening=.74, spring=1.79, doorZ=1.85;
 const root=group(scene,millSite.x,millSite.y,millSite.z);
 root.rotation.y=-.44;
 const hinge=group(root,-opening,0,doorZ);
+const knobs=[];
 const sails=group(root,0,5.72,2.16);
 const stool=group(root,.29,.07,-.65);
-let open=false, angle=0;
+let open=false, angle=0, direction=1;
+const swingDuration=1/2.1;
 
 // The doorway and the moving panel share the same rounded profile.
 function arch(parent,r,depth,z,color,outer) {
@@ -47,7 +50,7 @@ function room() {
   arch(root,opening,.27,front-.15,wood,halfWidth+.015);
   arch(hinge,opening,.096,-.048,0xba6332).position.x=opening;
   for(const side of [-1,1]) {
-    ball(hinge,0xffcb51,1.25,1.025,.11*side,.093);
+    knobs.push(ball(hinge,0xffcb51,1.25,1.025,.11*side,.093));
     for(const y of [.37,1.66])shape(hinge,box,0x6d392b,.162,y,.05*side,.32,.087,.032);
     for(let i=1;i<6;i++) {
       const x=2*opening*i/6,h=spring+Math.sqrt(opening**2-(x-opening)**2);
@@ -117,8 +120,8 @@ export function buildMill() {
 
 export function turnMill(dt) {
   sails.rotation.z-=dt*.19;
-  angle=T.MathUtils.damp(angle,open?Math.PI/2:0,7,dt);
-  hinge.rotation.y=-angle;
+  angle=T.MathUtils.clamp(angle+dt*(open?1:-1)/swingDuration,0,1);
+  hinge.rotation.y=-direction*Math.PI/2*T.MathUtils.smoothstep(angle,0,1);
 }
 
 const local=new T.Vector3();
@@ -127,21 +130,31 @@ export function doorAction(position) {
   if(Math.abs(x)>1.27 || Math.hypot(x,z-doorZ)>2.35)return '';
   return open?'Tür schließen':'Tür öffnen';
 }
-export function toggleDoor() {open=!open;}
+export function toggleDoor(position) {
+  // Swing away from the player, including when they stand against the door.
+  if(!open)direction=root.worldToLocal(local.copy(position)).z>doorZ ? -1 : 1;
+  open=!open;
+  squeak(open,swingDuration);
+}
+export function nearestKnob(position) {
+  hinge.worldToLocal(local.copy(position));
+  return knobs[local.z>0?1:0];
+}
 
 export function collideMill(position) {
   const p=root.worldToLocal(local.copy(position));
   const distance=Math.hypot(p.x,p.z);
+  insideMill(distance<radius && p.z<doorZ);
   if(distance>4)return 0;
   const margin=.27,passage=opening-margin;
-  // The open leaf extends out from the left jamb, along local +Z.
-  if(angle>=1.31 && p.z>doorZ && p.z<doorZ+opening*2 && Math.abs(p.x+opening)<margin) {
+  const alongLeaf=(p.z-doorZ)*direction;
+  if(angle>=.8 && alongLeaf>0 && alongLeaf<opening*2 && Math.abs(p.x+opening)<margin) {
     p.x=-opening+(p.x<-opening?-margin:margin);
   }
   // Keep the player on their side of the wall, except in the doorway.
   if(p.z>1.37 && Math.abs(p.x)<opening) {
     if(p.z<radius+margin && distance>radius-margin)p.x=T.MathUtils.clamp(p.x,-passage,passage);
-    if(angle<1.31)p.z=p.z>doorZ?Math.max(p.z,doorZ+margin):Math.min(p.z,doorZ-margin);
+    if(angle<.8)p.z=p.z>doorZ?Math.max(p.z,doorZ+margin):Math.min(p.z,doorZ-margin);
   } else if(Math.abs(distance-radius)<margin) {
     const limit=distance<radius?radius-margin:radius+margin;
     p.x*=limit/distance;p.z*=limit/distance;
